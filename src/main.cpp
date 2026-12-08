@@ -13,7 +13,7 @@ const uint16_t REDC = C(250, 60, 60), CYANC = C(60, 200, 255);
 
 enum Screen { SCR_IDLE, SCR_MENU, SCR_COUNTDOWN, SCR_COUNTING };
 Screen screen = SCR_IDLE;
-M5Canvas cv(&StickCP2.Display);
+M5Canvas cv;   // родитель не задаём здесь: StickCP2 ещё не создан при старте
 
 // План подходов: цель повторов для каждого подхода. 0 = конец плана. Если первая ячейка 0, то свободный режим.
 const int NSLOTS = 10;
@@ -87,7 +87,7 @@ void drawIdle() {
   }
   cv.setTextSize(2); cv.setTextColor(WHITEC); cv.setCursor(8, 108); cv.print("A:start  B:sens");
   cv.setTextSize(1); cv.setTextColor(GRAYC); cv.setCursor(8, 126); cv.print("hold A = settings");
-  cv.pushSprite(0, 0);
+  cv.pushSprite(&M5.Display, 0, 0);
 }
 
 void drawMenu() {
@@ -110,7 +110,7 @@ void drawMenu() {
   }
   cv.setTextSize(2); cv.setTextColor(WHITEC); cv.setCursor(8, 111); cv.print("A:next  B:value");
   cv.setTextSize(1); cv.setTextColor(GRAYC); cv.setCursor(8, 127); cv.print("hold B: value-   hold A: save");
-  cv.pushSprite(0, 0);
+  cv.pushSprite(&M5.Display, 0, 0);
 }
 
 void drawCountdown(int left) {
@@ -118,7 +118,7 @@ void drawCountdown(int left) {
   centerText("GET READY", 120, 14, 2, GRAYC);
   char b[4]; snprintf(b, sizeof(b), "%d", left);
   centerText(b, 120, 74, 10, YELC);
-  cv.pushSprite(0, 0);
+  cv.pushSprite(&M5.Display, 0, 0);
 }
 
 void drawCounting() {
@@ -141,7 +141,7 @@ void drawCounting() {
     int wFill = (int)(220.0f * min(reps, t) / t);
     if (wFill > 0) cv.fillRoundRect(10, 114, wFill, 12, 4, col);
   }
-  cv.pushSprite(0, 0);
+  cv.pushSprite(&M5.Display, 0, 0);
 }
 
 void queueBeeps(int n) { beepsLeft = n; nextBeep = 0; }
@@ -197,7 +197,10 @@ void setup() {
   StickCP2.BtnA.setHoldThresh(700);
   StickCP2.BtnB.setHoldThresh(700);
   cv.setColorDepth(16);
-  cv.createSprite(240, 135);
+  if (!cv.createSprite(240, 135)) {   // не хватило памяти: пробуем 8 бит
+    cv.setColorDepth(8);
+    cv.createSprite(240, 135);
+  }
   loadSettings();
 }
 
